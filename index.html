@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Library Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container py-5">
+
+  <h2 class="mb-4">📚 Library Management</h2>
+
+  <!-- Search -->
+  <div class="mb-4">
+    <input type="text" id="search" placeholder="Search by title or author..." class="form-control">
+  </div>
+
+  <!-- Book List -->
+  <ul id="book-list" class="list-group mb-5"></ul>
+
+  <!-- Add / Update Form -->
+  <h4 id="form-title">➕ Add Book</h4>
+  <form id="book-form" class="row g-3 mb-5">
+    <input type="hidden" id="book-id">
+    <div class="col-md-4">
+      <input type="text" id="title" class="form-control" placeholder="Title" required>
+    </div>
+    <div class="col-md-4">
+      <input type="text" id="author" class="form-control" placeholder="Author" required>
+    </div>
+    <div class="col-md-2">
+      <input type="number" id="copies" class="form-control" placeholder="Copies" required>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary w-100">Save</button>
+    </div>
+  </form>
+
+  <script>
+    const apiUrl = "http://127.0.0.1:8000/api/books/";
+
+    const bookList = document.getElementById("book-list");
+    const searchInput = document.getElementById("search");
+    const form = document.getElementById("book-form");
+    const bookId = document.getElementById("book-id");
+    const titleInput = document.getElementById("title");
+    const authorInput = document.getElementById("author");
+    const copiesInput = document.getElementById("copies");
+    const formTitle = document.getElementById("form-title");
+
+    // Load all books or search
+    function loadBooks(query = "") {
+      fetch(apiUrl + "?search=" + query)
+        .then(res => res.json())
+        .then(data => {
+          bookList.innerHTML = "";
+          data.forEach(book => {
+            const li = document.createElement("li");
+            li.className = "list-group-item d-flex justify-content-between align-items-center";
+            li.innerHTML = `
+              ${book.title} by ${book.author} (${book.available_copies} copies)
+              <div>
+                <button class="btn btn-sm btn-warning me-2" onclick="editBook(${book.id}, '${book.title}', '${book.author}', ${book.available_copies})">Edit</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteBook(${book.id})">Delete</button>
+              </div>
+            `;
+            bookList.appendChild(li);
+          });
+        });
+    }
+
+    // Create or Update book
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const method = bookId.value ? "PUT" : "POST";
+      const url = bookId.value ? apiUrl + bookId.value + "/" : apiUrl;
+
+      fetch(url, {
+        method: method,
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          title: titleInput.value,
+          author: authorInput.value,
+          available_copies: copiesInput.value
+        })
+      })
+      .then(() => {
+        form.reset();
+        bookId.value = "";
+        formTitle.innerText = "➕ Add Book";
+        loadBooks();
+      });
+    });
+
+    // Delete book
+    function deleteBook(id) {
+      fetch(apiUrl + id + "/", {
+        method: "DELETE"
+      }).then(() => loadBooks());
+    }
+
+    // Edit book (populate form)
+    function editBook(id, title, author, copies) {
+      bookId.value = id;
+      titleInput.value = title;
+      authorInput.value = author;
+      copiesInput.value = copies;
+      formTitle.innerText = "✏️ Edit Book";
+    }
+
+    // Search as you type
+    searchInput.addEventListener("input", function() {
+      loadBooks(this.value);
+    });
+
+    // Initial load
+    loadBooks();
+  </script>
+
+</body>
+</html>
